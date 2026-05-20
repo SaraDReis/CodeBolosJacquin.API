@@ -1,4 +1,6 @@
 using CodeBolosJacquin.API.Context;
+using CodeBolosJacquin.API.Interfaces;
+using CodeBolosJacquin.API.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
@@ -12,6 +14,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<BolosJacquinContext>(options => 
 options.UseSqlServer(connectionString));
 
+
+//registrando as dependencias (injetando as dependencias)
+builder.Services.AddScoped<IBoloRepository, BoloRepository>();
 
 
 
