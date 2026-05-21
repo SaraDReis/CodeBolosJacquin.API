@@ -90,10 +90,41 @@ namespace CodeBolosJacquin.API.Repositories
 
 
 
-        public Task<BoloResponseViewModel> CadastrarAsync(BoloRequestViewModel bolo)
+
+        public async Task<BoloResponseViewModel> CadastrarAsync(BoloRequestViewModel bolo) //objeto bolo que vamos criar(cadastrar)
         {
-            throw new NotImplementedException();
+
+            //criando objeto bolo
+            var novoBolo = new Bolo
+            {
+                Nome = bolo.Nome,
+                Descricao = bolo.Descricao,
+                Preco = bolo.Preco,
+                Peso = bolo.Peso
+
+              
+            };
+            //vamos localizar as categorias no banco antes de instancialas:
+            //usa await pois precisamos esperar o banco responder
+            novoBolo.Categoria = await ObterCategoriasAsync(bolo.Categorias); //busca elas e manda para o novoBolo.Categoria
+
+            //verificando se tem imagem, como não temos uma função para verificar isso, vamos fazer direto
+            novoBolo.BoloImagens = bolo.Imagens?
+                .Select(img => new BoloImagen { CaminhoImagem = img }) //para cada imagem, pegue somente o nome(ou seria o caminho(?))
+                .ToList() ?? new List<BoloImagen>(); //lista ela, caso não exista, cria uma nova lista vazia
+
+
+            //**Bolo se refere a tabela Bolos
+            _context.Bolos.Add(novoBolo); //adiciona o novoBolo criado na tabela Bolos, É o mesmo que um INSERT no banco de dados
+            await _context.SaveChangesAsync(); //salva as alterações
+
+            //retorna um bolo, traduzindo ele a um BoloResponseViewModel:
+            return MapToResponse(novoBolo);
+
+
+
         }
+
 
 
 
@@ -118,9 +149,33 @@ namespace CodeBolosJacquin.API.Repositories
 
 
 
-        public Task<bool> RemoverAsync(int id)
+        public async Task<bool> RemoverAsync(int id)
         {
-            throw new NotImplementedException();
+                var bolo = await _context.Bolos
+                     .Include(b => b.Categoria)
+                     .Include(b => b.BoloImagens)
+                     .FirstOrDefaultAsync(b => b.Id == id);
+
+                if (bolo == null)
+                    throw new KeyNotFoundException("Bolo não encontrado");
+
+                if (bolo.BoloImagens.Any()) //verificando se dentro de bolo imagens tem algo, se tiver:
+                    //então remova oq tem dentro
+                    _context.BoloImagens.RemoveRange(bolo.BoloImagens);
+            
+                
+                //faça o mesmo co categorias
+                if (bolo.Categoria.Any())
+                    //*em categoria é um pouco diferente mas é praticamente o mesmo efeito 
+                    //emtão limpe oq tem dentro
+                    bolo.Categoria.Clear();
+
+
+                //remmove o Bolo
+                _context.Bolos.Remove(bolo);
+                await _context.SaveChangesAsync(); //salva as alterações pois remover é um alteração no banco de dados
+
+                return true;
         }
 
 
@@ -133,7 +188,7 @@ namespace CodeBolosJacquin.API.Repositories
         {
             return new BoloResponseViewModel
             {
-                id = bolo.Id,
+                Id = bolo.Id,
                 Nome = bolo.Nome,
                 Descricao = bolo.Descricao,
                 Preco = bolo.Preco,
@@ -145,7 +200,7 @@ namespace CodeBolosJacquin.API.Repositories
         }
 
 
-        //
+        //criando ObterCategoriasAsync
         private async Task<List<Categoria>> ObterCategoriasAsync(IEnumerable<string>? categorias)
         {
             var lista = new List<Categoria>();
