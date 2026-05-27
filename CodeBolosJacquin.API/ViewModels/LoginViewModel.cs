@@ -10,7 +10,7 @@ namespace CodeBolosJacquin.API.ViewModels
 
 
         [Required (ErrorMessage = "A senha é obrigátoria.")]
-        public string senha { get; set; }
+        public string Senha { get; set; }
 
     }
 }
