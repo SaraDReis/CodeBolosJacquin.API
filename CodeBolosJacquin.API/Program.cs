@@ -23,6 +23,17 @@ options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IBoloRepository, BoloRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>(); //**esse foi adicionado para o login
 
+//Configurar a politica de CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReact", policy => //nome da politica: permita o react
+    {
+        //policy.AllowAnyOrigin() //permitir que qualquer dominio acesse(não adequeado)
+        policy.WithOrigins("http://localhost:5173") //permite origens que sejam dessa e especifico: 5173, mais segura
+        .AllowAnyHeader()
+        .AllowAnyMethod(); //permite qualquer metodo é possivel; get, post, delete..(lembrando, somente daquela origem: 5173)
+    });
+});
 
 // Add Serialização para evitar erros de ciclo.
 //serve para evitar erros ao cadastrar itens, pois quando tem um relacionamento entre entidades, pode ocorrer um ciclo infinito de referência,
@@ -109,6 +120,9 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/Uplodas"
 });
 
+
+// Aplicar a politica de CORS:
+app.UseCors("AllowReact"); //aplicando e passando o nome da nossa politica "AllowReact"
 
 app.UseHttpsRedirection();
 
